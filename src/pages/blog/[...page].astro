@@ -1,0 +1,58 @@
+---
+import Base from '../../layouts/Base.astro';
+import { site } from '../../site.config.mjs';
+import { url, postDate } from '../../lib/helpers.mjs';
+
+// Each post page beside this one, 6 to a list page: /blog/, then /blog/page/2/ and on
+export function getStaticPaths() {
+  const POSTS_PER_PAGE = 6;
+  // A post file is named by its slug, as its route is, so only the folder and the extension come off
+  const posts = Object.entries(import.meta.glob('./[a-z0-9]*.astro', { eager: true }))
+    .map(([file, module]) => ({ ...module.post, url: `/blog/${file.slice(2, -'.astro'.length)}/` }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const count = Math.max(1, Math.ceil(posts.length / POSTS_PER_PAGE));
+  const listUrl = (number) => (number === 1 ? '/blog/' : `/blog/page/${number}/`);
+  return Array.from({ length: count }, (item, index) => index + 1).map((number) => ({
+    params: { page: number > 1 ? `page/${number}` : undefined },
+    props: { posts: posts.slice((number - 1) * POSTS_PER_PAGE, number * POSTS_PER_PAGE), prev: number > 1 ? listUrl(number - 1) : null, next: number < count ? listUrl(number + 1) : null },
+  }));
+}
+
+const { posts, prev, next } = Astro.props;
+---
+<Base title={"The Zone Report: training notes from Surgehall Athletic Club"} description={"Notes from the Surgehall coaches on heart-rate training, strength blocks, Ride playlists, mobility and the first month on the floor."}>
+<main id="main">
+    <section class="page-hero dark">
+      <span class="reg reg--tr" aria-hidden="true">+</span>
+      <div class="wrap">
+        <p class="kicker">The Zone Report</p>
+        <h1>Notes from the <span class="slant">floor.</span></h1>
+        <p class="lead">The Surgehall coaches write down what they teach: heart-rate training, strength blocks, playlists, mobility, and how to survive your first month. A new post every six weeks or so, on a Tuesday.</p>
+      </div>
+    </section>
+    <div class="zonebar"></div>
+
+    <section class="section" aria-label="Latest posts">
+      <div class="wrap">
+        <div class="posts">
+          {posts.map((post) => <Fragment>
+            <article class="post-card">
+              <a class="post-card__media" href={url(post.url)} tabindex="-1"><img src={url('/assets/' + post.cover)} alt={post.alt} width="800" height="500" loading="lazy"></a>
+              <div class="post-card__body">
+                <div class="meta"><span>Zone Report</span><span>{postDate(post.date)}</span></div>
+                <h2><a href={url(post.url)}>{post.title}</a></h2>
+                <p>{post.description}</p>
+                <p class="post-card__by">From the Surgehall coaches</p>
+              </div>
+            </article>
+          </Fragment>)}
+        </div>
+
+        <nav class="pagination" aria-label="Blog pages">
+          {(prev) && <Fragment><a class="pagination__step" href={url(prev)}>&larr; Newer</a></Fragment>}
+          {(next) && <Fragment><a class="pagination__step" href={url(next)}>Older &rarr;</a></Fragment>}
+        </nav>
+      </div>
+    </section>
+  </main>
+</Base>
